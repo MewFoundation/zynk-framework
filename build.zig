@@ -4,7 +4,7 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const polka_mod = b.createModule(.{
+    const polka_mod = b.addModule("zynk", .{
         .root_source_file = b.path("zynk/src/zynk.zig"),
         .target = target,
         .optimize = optimize,

@@ -7,6 +7,72 @@ dependencies, one binary to deploy.
 This repository contains the framework and the example application that also serves the project
 website.
 
+## Use Zynk in your own project
+
+Zynk is a normal Zig package. From any folder on your machine:
+
+```sh
+zig init
+zig fetch --save=zynk https://github.com/polkanet/zynk-framwork/archive/refs/heads/main.tar.gz
+```
+
+Or point at a local checkout (no network needed):
+
+```sh
+zig fetch --save=zynk /mnt/osdev/mew/web-frame
+```
+
+Add the module in `build.zig`:
+
+```zig
+const std = @import("std");
+
+pub fn build(b: *std.Build) void {
+    const target = b.standardTargetOptions(.{});
+    const optimize = b.standardOptimizeOption(.{});
+
+    const zynk_dep = b.dependency("zynk", .{
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const exe = b.addExecutable(.{
+        .name = "my-site",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/main.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "zynk", .module = zynk_dep.module("zynk") },
+            },
+        }),
+    });
+    b.installArtifact(exe);
+}
+```
+
+Then `src/main.zig`:
+
+```zig
+const std = @import("std");
+const zynk = @import("zynk");
+
+fn index(ctx: *zynk.Context) !void {
+    try ctx.html("<h1>My distro</h1>");
+}
+
+pub fn main(init: std.process.Init) !void {
+    var app = try zynk.App.init(init.gpa);
+    defer app.deinit();
+
+    try app.use(zynk.logger);
+    try app.get("/", index);
+    try app.listen(3000);
+}
+```
+
+`zig build` produces `zig-out/bin/my-site`; run it and open http://localhost:3000.
+
 ## Requirements
 
 Zig **0.17.0**. No C toolchain or libc is required.
@@ -121,7 +187,8 @@ for the current job, and scheduled work is not persisted across restarts.
 - The PostgreSQL and MySQL drivers are not implemented: connecting records the URL and
   `query`/`exec` return `error.DriverNotImplemented`.
 - The SQLite driver needs a system `sqlite3` library at runtime (`winsqlite3.dll` on Windows);
-  it is loaded when a `sqlite://` database is opened.
+  it is loaded when a `sqlite://` database is opened. Its integration tests are currently
+  disabled (see `zynk/src/framework_test.zig`, `sqlite_tests_enabled`).
 - WebSocket sessions are detached threads and are not tracked for shutdown.
 - Background jobs run in-process on a single worker and are not persisted; a restart loses the
   schedule.

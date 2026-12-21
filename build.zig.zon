@@ -9,6 +9,7 @@
         "build.zig.zon",
         "LICENSE",
         "README.md",
-        "zynk",
+        "zynk/src",
+        "zynk/example",
     },
 }
